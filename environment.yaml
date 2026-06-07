@@ -1,0 +1,23 @@
+name: stat230a-project
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+    - pandas
+
+  # R base
+  - r-base=4.4
+
+  # R packages — all available on conda-forge
+  - r-mass          # stepAIC (02_stepwise.R)
+  - r-sandwich      # vcovHC robust SEs (analysis.R, 04_wls.R)
+  - r-lmtest        # bptest, coeftest (analysis.R, 04_wls.R)
+  - r-car           # vif, linearHypothesis (analysis.R)
+  - r-glmnet        # Lasso, Ridge (analysis.R, 03_ridge.R)
+  - r-modelsummary  # model comparison table (analysis.R, 01_model_table.R)
+  - r-tidyverse     # dplyr, ggplot2, readr, etc. (eda.R)
+  - r-ggcorrplot    # correlation heatmap (eda.R)
+  - r-patchwork     # figure layout (eda.R)

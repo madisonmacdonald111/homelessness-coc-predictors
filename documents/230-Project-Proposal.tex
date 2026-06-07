@@ -1,0 +1,115 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage[top=0.75in, bottom=0.75in, left=1in, right=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{todonotes}
+\usepackage{footnotehyper}
+\usepackage[numbers]{natbib}
+
+% ---------- Hyperlink styling ----------
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+% ---------- Section formatting ----------
+\titleformat{\section}
+  {\large\bfseries}{}{0em}{}[{\titlerule[1.5pt]}]
+\titlespacing{\section}{0pt}{6pt}{6pt}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+ 
+% ---------- Spacing ----------
+\setstretch{1.1}
+
+% ---------- Title ----------
+\title{
+    \textbf{Structural Predictors of Community-Level Homelessness:}\\
+    \textbf{A CoC-Level Regression Analysis}\\[0.5em]
+    \large STAT 230A: Linear Models Project Proposal
+}
+\author{
+    Madison MacDonald \quad Sonya Kiskachi \quad Sharazad Ali\\
+    \small University of California, Berkeley
+}
+\date{\today}
+
+% ============================================================
+\begin{document}
+
+\maketitle
+
+% ============================================================
+%  START PROPOSAL
+% ============================================================
+\section{Introduction}
+
+Despite years of intervention, homelessness in the United States has barely shifted, and the variation in its severity from one community to the next is difficult to account for. If you walk through two cities with similar poverty rates and similar housing markets, you might find one has a homelessness crisis and the other barely registers one. Every year, local Continuums of Care (CoCs) conduct a Point-in-Time (PIT) count (i.e. a single-night census of sheltered and unsheltered homeless individuals) which they report to HUD, and those counts make this pattern hard to ignore. Specifically, communities that look alike on paper can have homeless populations that differ by orders of magnitude. That kind of variation points to structural factors beyond poverty and housing costs.
+
+The existing literature seems to point fairly consistently to the conditions of the housing market as the main driver. A major HUD-funded study~\cite{byrne2019} found that rental costs, crowding, and eviction rates were the strongest predictors of CoC-level homelessness even after controlling for economic and demographic factors. Although, what that study does not fully address is the role of mental health and social service infrastructure, partly because good measures of service availability at the CoC level have been hard to come by.
+
+That gap is what motivates this project. We focus specifically on California CoCs, which allows us to keep the state-level policy environment, funding structures, and legal context roughly constant (effectively treating the state as a natural control for confounders that are hard to measure directly). Within that sample, we fit a regression model predicting log-transformed PIT homeless counts at the CoC level, using a set of structural predictors such as housing costs, vacancy rates, shelter bed capacity, climate, and mental health service availability. Mental health service availability is our primary addition relative to prior work. Our goal is not purely predictive though. We are equally interested in which predictors hold up after adjusting for the others, and in particular which ones are policy-actionable. For instance, January temperature is fixed (i.e., something we cannot intervene on), versus shelter bed capacity and mental health provider availability are policy-actionable. That distinction matters for ongoing debates about housing-first versus treatment-first approaches to homelessness policy.
+
+\section{Data}
+
+Our primary dataset is the HUD Homelessness Prediction Model (HPMD)~\cite{hpmd}, a panel dataset at the CoC $\times$ year level with roughly 3,000 observations and over 300 variables drawn from more than 26 underlying sources. It pulls together HUD's own PIT and Housing Inventory Count (HIC) data, Census ACS estimates, BLS unemployment figures, Fair Market Rents, and NOAA climate variables, among others. The dataset was built specifically for CoC-level predictive modeling, which makes it a natural fit here.
+
+The one thing it's missing is a solid measure of mental health service availability, so we supplement it with HRSA's Health Professional Shortage Area (HPSA) designations~\cite{hrsa}, i.e., formal federal certifications that a geographic area lacks sufficient mental health providers relative to its population. Each designation comes with a score from 0 to 25 reflecting how severe the shortage is. Therefore, we aggregate to the county level by taking the maximum HPSA score across all active designations in each county, then crosswalk those county scores to CoCs using the HUD CoC-Geography crosswalk~\cite{byrne2020}. Notably, restricting to California and pooling across the eight years, the HPMD covers (2010-2017) and yields 304 CoC-year observations across 38 California CoCs, with year fixed effects included to absorb trends common to all CoCs over time.
+
+\section{Regression Analysis Plan}
+
+We fit a multiple linear regression model predicting log-transformed PIT total homeless count as a function of predictors from four categories:
+
+\begin{itemize}
+    \small
+    \item \textbf{Housing:} fair market rent, rental vacancy rate, cost burden (share of renters spending more than 50\% of income on housing), eviction rate
+    \item \textbf{Shelter and services:} emergency shelter bed capacity (from HIC), transitional housing beds, mental health shortage score (HPSA score, from HRSA)
+    \item \textbf{Economic and demographic:} unemployment rate, poverty rate, median income, population, urbanicity
+    \item \textbf{Climate:} average January low temperature, annual precipitation
+\end{itemize}
+
+We log-transform the outcome because raw PIT counts are heavily right-skewed and naturally scale with CoC population size (logging stabilizes the variance and gives coefficients a convenient elasticity interpretation). Population is included as a covariate throughout to avoid conflating CoC size with actual structural risk. Since we're pooling observations across eight years (2010--2017), we include year fixed effects to absorb trends that affect all California CoCs simultaneously. We'll also check for heteroskedasticity using residual plots and a Breusch-Pagan test, and apply robust standard errors if needed given the variation in CoC population sizes across the state.
+
+For variable selection, we start with a theoretically motivated full model and check for multicollinearity via variance inflation factors (VIFs). This is especially important given how correlated housing market variables tend to be with each other. Moreover, one limitation worth being upfront about is that the HPSA shortage scores don't vary over time in our dataset, so we can't use them to track within-CoC changes in homelessness. Thus, we treat the HPSA coefficient as a cross-sectional association rather than any kind of causal estimate of what would happen if shortage status changed.
+
+\footnotesize{\textit{Please see the Appendix below for a summary figure confirming successful data loading and the HPSA merge across all 304 CoC-year observations.}}
+
+\section*{Appendix}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\textwidth]{../figures/data_summary.png}
+    \caption{\footnotesize{Summary of final analysis dataset: 304 California CoC-year observations (2010-2017) across 38 CoCs, with HPSA mental health shortage scores merged from HRSA. The HPSA variable (highlighted) is our primary addition to the HPMD base dataset.}}
+    \label{fig:datasummary}
+\end{figure}
+
+Note, as shown in Figure~\ref{fig:datasummary}, several ACS-derived predictors have missing values for smaller CoCs, thus we will use complete case analysis and note any reduction in effective sample size.
+
+\begin{thebibliography}{9}
+
+\bibitem[1]{byrne2019}
+Byrne, T., Treglia, D., Culhane, D. P., Kuhn, J., \& Kane, V. (2019). \textit{Market Predictors of Homelessness: How Housing and Community Factors Shape Homelessness Rates Within Continuums of Care.} U.S. Department of Housing and Urban Development, Office of Policy Development and Research. \url{https://www.huduser.gov/portal/publications/Market-Predictors-of-Homelessness.html}
+
+\bibitem[2]{hpmd}
+U.S. Department of Housing and Urban Development. (2019). \textit{HUD Homelessness Prediction Model Dataset (HPMD)}. Retrieved from \url{https://www.huduser.gov/portal/datasets/hpmd.html}
+
+\bibitem[3]{hrsa}
+Health Resources \& Services Administration. (2024). \textit{Health Professional Shortage Area (HPSA) Mental Health Designations}. U.S. Department of Health and Human Services. Retrieved from \url{https://data.hrsa.gov/DataDownload/DD_Files/BCD_HPSA_FCT_DET_MH.csv}
+
+\bibitem[4]{byrne2020}
+Byrne, T. (2020). \textit{HUD CoC Geography Crosswalk}. Retrieved from \url{https://github.com/tomhbyrne/HUD-CoC-Geography-Crosswalk}
+
+\end{thebibliography}
+
+\end{document}

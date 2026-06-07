@@ -1,0 +1,473 @@
+\documentclass[10pt]{article}
+
+% ---------- Packages ----------
+\usepackage{xcolor}
+\usepackage[top=0.75in, bottom=0.75in, left=1in, right=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[numbers]{natbib}
+\usepackage{todonotes}
+\usepackage{colortbl}
+\usepackage{xurl}
+\usepackage{multicol}
+\usepackage[table]{xcolor}
+\definecolor{lightyellow}{RGB}{255, 249, 209}
+
+% ---------- Hyperlink styling ----------
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+    citecolor=blue
+}
+
+% ---------- Section formatting ----------
+\titleformat{\section}
+  {\large\bfseries}{\thesection}{1em}{}
+\titlespacing{\section}{0pt}{10pt}{4pt}
+\titleformat{\subsection}
+  {\normalsize\bfseries}{\thesubsection}{1em}{}
+\titlespacing{\subsection}{0pt}{6pt}{3pt}
+
+% ---------- Spacing ----------
+\setstretch{1}
+
+% ---------- Top rule ----------
+\setlength{\parindent}{0pt}
+
+% ============================================================
+\begin{document}
+
+\begin{center}
+    {\rule{\linewidth}{1.5pt}}\\[0.6em]
+    {\LARGE\bfseries Structural Predictors of Community-Level Homelessness:}\\[0.3em]
+    {\LARGE\bfseries A CoC-Level Regression Analysis}\\[0.4em]
+    {\rule{\linewidth}{1.5pt}}\\[1.2em]
+    {\small
+    \begin{tabular}{@{}c@{\hspace{0.8em}}c@{\hspace{0.8em}}c@{}}
+        \begin{tabular}{c}
+            \textbf{Madison MacDonald}\\
+            Department of Statistics\\
+            University of California, Berkeley\\
+            Berkeley, CA 94720\\
+            \texttt{madisonmacdonald@berkeley.edu}
+        \end{tabular}
+        &
+        \begin{tabular}{c}
+            \textbf{Sonya Kiskachi}\\
+            Department of Statistics\\
+            University of California, Berkeley\\
+            Berkeley, CA 94720\\
+            \texttt{sonyak@berkeley.edu}
+        \end{tabular}
+        &
+        \begin{tabular}{c}
+            \textbf{Sharazad Ali}\\
+            Department of Statistics\\
+            University of California, Berkeley\\
+            Berkeley, CA 94720\\
+            \texttt{sia3@berkeley.edu}
+        \end{tabular}
+    \end{tabular}}\\[1.2em]
+\end{center}
+
+% ============================================================
+\section{Introduction}
+% ============================================================
+Despite sustained policy intervention, homelessness in the United States remains highly variable across communities in ways that are difficult to explain. Every year, local Continuums of Care (CoCs) conduct a Point-in-Time (PIT) count, a single-night census of sheltered and unsheltered individuals, which they report to HUD. Communities that look alike on paper can have homeless populations that differ by orders of magnitude, pointing to structural factors beyond poverty and housing costs alone. Byrne et al.\ \cite{byrne2019} found that rental costs, crowding, and eviction rates were the strongest predictors of CoC-level homelessness, but that work does not fully address the role of mental health infrastructure, partly because reliable measures of service availability at the CoC level have historically been hard to obtain.
+
+To address this gap, we focus on California CoCs, which allows us to hold the broader policy environment roughly constant while examining a state with the largest homeless population in the country. Our primary addition relative to prior work is a measure of mental health provider availability derived from HRSA Health Professional Shortage Area (HPSA) designations. This speaks directly to an ongoing debate between housing-first and treatment-first policy approaches, and motivates our main research question: \textit{Do communities with fewer mental health providers have higher homelessness rates in California, after accounting for eviction rates, shelter capacity, and local economic conditions?}
+ 
+% ============================================================
+\section{Dataset and Domain Context}
+% ============================================================
+ 
+\subsection{Data Sources}
+ 
+Our primary dataset is the HUD Homelessness Prediction Model Dataset (HPMD) \cite{hpmd}, a panel at the CoC $\times$ year level covering 2007--2017 with over 300 variables drawn from HUD's own PIT and Housing Inventory Count (HIC) data, Census ACS estimates, BLS unemployment figures, Fair Market Rents, and NOAA climate variables, among others. Notably, since the HPMD does not include a mental health service availability measure, we supplement it with HRSA Health Professional Shortage Area (HPSA) designations \cite{hrsa}, each carrying a score from 0 to 25 that reflects shortage severity. We aggregate to the county level by taking the maximum HPSA score across all active designations, then crosswalk to CoCs using the HUD CoC-Geography crosswalk \cite{byrne2020}. 
+ 
+\subsection{Final Analytic Sample}
+ 
+Restricting to California and pooling across 2010--2017 yields 304 CoC-year observations across 38 CoCs. We define two analytic samples. SPEC~A (primary analysis, $n = 297$) includes all 38 CoCs across all years, using only predictors with full sample coverage. SPEC~B (robustness check, $n = 75$) adds American Community Survey (ACS) derived variables (median rent, rental vacancy rate, severe rent burden, and poverty rate) but is limited to larger urban CoCs that meet Census reporting thresholds. Note that the 75\% missingness on ACS variables reflects a real data constraint, not a data error (i.e., smaller CoCs fall below the population thresholds required for Census estimation). Thus, results from SPEC~B should be interpreted with this restriction in mind. 
+
+One data quality note: CA-530 (Yolo County CoC) has five of its eight observations flagged by HUD's internal quality check (\texttt{missing = 3}). We retain these observations but flag them as a limitation since this CoC is small/rural and is unlikely to drive results.
+
+\subsection{Key Variables}
+
+The outcome variable of our analysis is the log homelessness rate, \texttt{$\log(\text{homeless}_{it} / \text{population}_{it})$}, which handles the wide variation in CoC population sizes (from approximately 31,000 to over 4 million residents). The log transformation is justified by the extreme right skew in raw PIT counts visible in Figure~\ref{fig:logtransform}, found in Section~\ref{sec:supplement} of the Additional Work. More specifically, the Los Angeles CoCs alone account for over 57,000 homeless persons, while the log rate is approximately symmetric across the sample. The primary predictors in SPEC-A are eviction rate, emergency shelter beds, transitional housing beds, HPSA mental health shortage score, unemployment rate, urbanicity, average January temperature, and annual precipitation. Mean log homeless rates also declined after 2011 and dipped sharply in 2015 before partially recovering, confirming a non-flat time trend that motivates including year fixed effects to absorb statewide shocks common to all CoCs in a given year. Please refer to Additional Work (Section~\ref{sec:additional}) to see descriptive statistics for all primary analysis variables. 
+
+% ============================================================
+\section{Final Regression Model}
+% ============================================================
+
+\subsection{Model Specification}
+
+Our final model (M4) regresses the log homelessness rate on housing, shelter, economic, and mental health predictors, with year fixed effects to absorb statewide trends:
+\begin{footnotesize}
+\begin{equation*}
+\log\!\left(\frac{\text{homeless}_{it}}{\text{population}_{it}}\right) = \alpha + \boldsymbol{\beta}^{\top}\mathbf{x}_{it}
++ \sum_{t=2011}^{2017} \gamma_t \,\mathbf{1}[\text{year}=t]
++ \varepsilon_{it} \quad \text{where $i$ indexes CoCs and $t$ indexes years}
+\label{eq:m4}
+\end{equation*}
+\end{footnotesize}
+
+M4 was selected from a prespecified ladder of five models of increasing complexity (M1 through M5), defined before examining any results and not driven by statistical significance or VIFs (Ding Ch.\ 13). A Breusch-Pagan test rejected homoskedasticity ($BP = 33.0$, $p = 0.005$), so all inference uses HC1 robust standard errors (Ding Ch.\ 6).
+
+\subsection{Model Selection}
+
+Table~\ref{tab:modelsel} found in Additional Work (Section~\ref{sec:supplement}), brings together all evidence for the choice of M4. AIC improves steadily from M1 through M3 as each predictor category is added. M4 adds HPSA with essentially no change in fit (AIC rises from 552.4 to 554.3, Adj.\ $R^2$ drops by 0.002), which is an honest result. M5 improves substantially (Adj.\ $R^2 = 0.270$, AIC $= 518.5$) but climate variables are not policy-actionable, so including them would shift focus away from the structural predictors we care about. The Lasso also provides independent corroboration: at $\lambda_{\text{1SE}} = 0.074$, HPSA is the first predictor zeroed out, while eviction rate and emergency shelter beds survive penalization. 
+
+\subsection{Results}
+
+Table~\ref{tab:m4} below reports the full M4 coefficient estimates ($n = 297$, Adj.\ $R^2 = 0.172$). Moreover, a joint $F$-test on the three policy-actionable predictors (HPSA score, emergency shelter beds, transitional housing beds) was conducted [$F(3, 283) = 14.58$, $p < 0.001$] and rejects the null that all three are zero, even though HPSA is not individually significant.
+
+\begin{table}[H]
+\centering
+\caption{\footnotesize M4 coefficient estimates with HC1 robust standard errors. Outcome: $\log(\text{homeless}/\text{population})$. $n = 297$, Adj.\ $R^2 = 0.172$. Year fixed effects included but omitted from table.}
+\label{tab:m4}
+\setlength{\tabcolsep}{3pt}
+\begin{footnotesize}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Predictor} & \textbf{Estimate} & \textbf{Robust SE} & \textbf{95\% CI} & \textbf{\textit{p}} \\
+\midrule
+\textit{Policy-actionable} & & & & \\
+\quad Eviction rate (\%)           & $-0.168$ & $0.030$ & $[-0.226,\,-0.110]$ & $<0.001$ \\
+\quad Emergency shelter beds       & $+0.0003$ & $0.0001$ & $[0.0002,\,0.0005]$ & $<0.001$ \\
+\quad Transitional housing beds    & $-0.0001$ & $0.0000$ & $[-0.0002,\,0.0000]$ & $0.004$ \\
+\quad HPSA shortage score (0--25)  & $+0.0035$ & $0.0120$ & $[-0.020,\,0.027]$ & $0.773$ \\
+\midrule
+\textit{Controls} & & & & \\
+\quad Unemployment rate (\%)       & $-0.031$ & $0.010$ & $[-0.050,\,-0.012]$ & $0.001$ \\
+\quad Urbanicity (1=city, 4=rural) & $-0.170$ & $0.039$ & $[-0.246,\,-0.094]$ & $<0.001$ \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize Joint $F$-test on HPSA + shelter beds: $F(3,283) = 14.58$, $p < 0.001$.}
+\end{tabular}
+\end{footnotesize}
+\end{table}
+
+\subsection{Coefficient Interpretation}
+
+All coefficients are interpreted as approximate percentage changes in the homelessness rate per unit increase in each predictor, since $100 \times \hat{\beta}_j \approx \%\Delta$ for small values (Ding \S16.1.1). Figure~\ref{fig:coefplot}, found in Additional Work (Section~\ref{sec:supplement}), provides a visual summary of all estimates with 95\% confidence intervals. Two coefficients are worth highlighting here given their centrality to the research question.
+
+\textbf{Eviction rate} is the strongest predictor ($\hat{\beta} = -0.168$, $p < 0.001$). A one percentage point higher eviction rate is associated with a 16.8\% lower homelessness rate. The negative direction is counterintuitive and likely reflects that eviction rates in this dataset partly capture housing market conditions in lower-cost areas where both eviction rates and homelessness rates are shaped by the same underlying pressures. The coefficient is stable under WLS and survives Lasso shrinkage.
+
+\textbf{HPSA shortage score} is not individually significant ($\hat{\beta} = +0.0035$, $p = 0.773$), most plausibly because all 38 California CoCs already score between 12 and 24 out of 25, leaving insufficient variation to identify an effect. Full interpretation of all remaining predictors and robustness checks can be found in Additional Work (Section~\ref{sec:additional}).
+% ========================================================================================================================
+\section{Discussion}
+
+The results split cleanly along two lines: housing market conditions emerge as the dominant structural predictor of community-level homelessness in California, while the role of mental health provider availability remains ambiguous. To elaborate, the eviction rate is the strongest and most consistent predictor across all specifications, directly supporting tenant protection policies such as eviction protections and just-cause eviction laws. This is consistent with Byrne et al.\ \cite{byrne2019}, who found housing market conditions to be the dominant predictor of CoC-level homelessness, though that study did not include a mental health availability measure. More urban CoCs also show significantly higher homelessness rates after accounting for other factors ($\hat{\beta} = -0.170$, $p < 0.001$), consistent with the concentration of visible homelessness in major cities. Emergency shelter bed capacity is positively associated with homelessness rates ($\hat{\beta} = +0.0003$, $p < 0.001$), which is expected since communities with more homeless people naturally have more shelter infrastructure. 
+
+The HPSA result is harder to interpret. The shortage score is not individually significant ($p = 0.773$), but this most plausibly reflects a data limitation rather than a true zero effect (i.e., as mentioned, all 38 California CoCs already score between 12 and 24 out of 25, leaving little variation to work with). The coefficient also changes sign under population weighting (see Section~\ref{sec:wls}), which adds further uncertainty. For legislators weighing housing-first versus treatment-first investments, the honest takeaway is that our data cannot resolve this question, not that mental health investment is irrelevant.
+
+\subsection*{Limitations}
+
+Several limitations are worth noting. HPSA scores are time-invariant in our dataset, so the coefficient captures only a cross-sectional association rather than the effect of changing provider availability within a CoC over time. The panel ends in 2017 and does not capture the sharp increase in California homelessness observed after that year. All estimates are at the CoC level and subject to ecological fallacy, meaning associations at the community level do not necessarily hold for individuals. Finally, CA-530 (Yolo County) carries HUD quality flags, and SPEC~B is limited to urban CoCs. Both HPSA and urbanicity change sign under population weighting, suggesting sensitivity to the outsized influence of large urban CoCs (see Table~\ref{tab:wls}).
+
+\section{Conclusion}
+
+This analysis asked whether mental health provider shortage predicts community-level homelessness rates in California after accounting for housing conditions, shelter capacity, and economic factors. For CoC administrators, state housing agencies, and legislators weighing housing-first versus treatment-first investments, the answer from our data is nuanced. We cannot detect a significant association between HPSA score and homelessness rates, but this is almost certainly a data limitation rather than a true zero effect. Every California CoC in our sample is already a formally designated high-shortage area, leaving too little variation to identify the effect. Better data with meaningful variation in provider supply would be needed before drawing any conclusions about mental health investment.
+
+The data do clearly support, however, the role of housing market conditions. Eviction rate is the most robust predictor across all specifications, surviving Lasso shrinkage and remaining stable under population weighting. Thus, for policymakers, this is the most actionable takeaway: tenant protection measures such as eviction moratoria and just-cause eviction laws are the interventions most directly supported by our findings. Future work would benefit from a longer panel, finer geographic resolution, and individual-level
+data to move beyond the ecological associations we are limited to here.
+
+\newpage
+\section{Additional Work}
+\label{sec:additional}
+
+% ========================================================================================================================
+\subsection{Summary Statistics}
+
+Descriptive statistics for all primary analysis variables are reported in Table~\ref{tab:sumstats} below. The HPSA shortage score is worth noting here: all 38 California CoCs score between 12 and 24 out of 25, meaning every community in our sample is already a formally designated high shortage area. This limited variance is central to interpreting the null result discussed in Section~\ref{sec:wls}.
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{footnotesize}
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Category} & \textbf{Variable} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Min -- Max} \\
+\midrule
+Outcome       & Log homelessness rate             & 299 & $-5.83$ & $0.66$ & $-7.11$ -- $-4.10$ \\[3pt]
+Housing       & Eviction rate (per renter HH)     & 299 & $1.01$  & $1.06$ & $0.00$ -- $5.70$ \\[3pt]
+Shelter       & Emergency shelter beds            & 297 & $516$   & $928$  & $0$ -- $7291$ \\
+              & Transitional housing beds         & 297 & $747$   & $1527$ & $11$ -- $11491$ \\[3pt]
+Mental health & HPSA shortage score (0--25)       & 304 & $20.4$  & $2.83$ & $12$ -- $24$ \\[3pt]
+Economic      & Unemployment rate (\%)            & 304 & $10.0$  & $4.36$ & $3.04$ -- $28.9$ \\[3pt]
+Climate       & Avg.\ January temperature ($^\circ$F) & 304 & $48.2$ & $4.96$ & $33.6$ -- $62.3$ \\
+              & Annual precipitation (in.)        & 304 & $22.1$  & $16.1$ & $1.25$ -- $81.4$ \\
+\bottomrule
+\end{tabular}
+\caption{\footnotesize Summary statistics for key analysis variables, SPEC~A sample. All variables have $n = 297$--$304$.}
+\label{tab:sumstats}
+\end{footnotesize}
+\end{table}
+
+% ========================================================================================================================
+\subsection{Full Prespecified Model Ladder}
+Table~\ref{tab:model_ladder} below shows the complete coefficient estimates across all candidate models. The key pattern is that M4 adds HPSA to the M3 specification with no meaningful gain in fit, while M5 recovers fit through climate variables that fall outside the scope of what CoC administrators or state agencies can act on. M5b runs the M4 specification on the SPEC~B sample (urban CoCs only, $n = 75$) as a robustness check. HPSA changes sign in SPEC~B ($-0.014$ vs. $+0.0035$ in SPEC~A), which is consistent with the instability documented in the WLS check and reflects the limited variance in this variable across any subsample of California CoCs.
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.5}
+\begin{footnotesize}
+\begin{tabular}{lcccccc}
+\toprule
+ & M1 & M2 & M3 & \textbf{M4 (final)} & M5 & M5b \\
+\midrule
+\multicolumn{7}{l}{\textit{Policy-actionable predictors}} \\
+\quad Eviction rate       & $-0.203^*$ & $-0.205^*$ & $-0.167^*$ & $-0.168^*$ & $-0.128^*$ & $-0.134$ \\
+\quad Emergency shelter beds             & $\cdot$ & $0.0003^*$ & $0.0003^*$ & $0.0003^*$ & $0.0003^*$ & $0.0002^*$ \\
+\quad Transitional housing beds             & $\cdot$ & $-0.0001^*$ & $-0.0001^*$ & $-0.0001^*$ & $-0.0001^*$ & $-0.0001$ \\
+\rowcolor{lightyellow}
+\quad \textbf{HPSA score} & $\cdot$ & $\cdot$ & $\cdot$ & $0.0035$ & $0.0035$ & $-0.0140$ \\
+\midrule
+\multicolumn{7}{l}{\textit{Structural controls}} \\
+\quad Unemployment        & $\cdot$ & $\cdot$ & $-0.030^*$ & $-0.031^*$ & $-0.010$ & $0.007$ \\
+\quad Urbanicity          & $\cdot$ & $\cdot$ & $-0.168^*$ & $-0.170^*$ & $-0.068$ & $-0.081$ \\
+\quad Avg.\ temperature   & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $0.040^*$ & $0.028$ \\
+\quad Precipitation       & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $0.020^*$ & $0.028^*$ \\
+\midrule
+\multicolumn{7}{l}{\textit{SPEC~B only (ACS variables, urban CoCs, $n = 75$)}} \\
+\quad log(Rent)           & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $1.176$ \\
+\quad Vacancy rate        & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $2.056$ \\
+\quad Rent burden         & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $-2.080$ \\
+\quad Poverty rate        & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $7.240$ \\
+\midrule
+Adj.\ $R^2$ & 0.074 & 0.110 & 0.174 & \textbf{0.172} & 0.270 & 0.264 \\
+AIC         & 582.6 & 572.8 & 552.4 & \textbf{554.3} & 518.5 & 136.6 \\
+$N$         & 297   & 297   & 297   & \textbf{297}   & 297   & 75 \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\caption{\footnotesize Prespecified model ladder, M1 through M5b. Coefficients estimated with HC1 robust standard errors. Year fixed effect dummies omitted. $^*$ indicates $p < 0.05$. A centered dot indicates the predictor was not included in that model. M5b estimated on urban CoCs only ($n = 75$).}
+\label{tab:model_ladder}
+\end{table}
+
+% ========================================================================================================================
+
+\subsection{Lasso Variable Selection}
+
+As a robustness check on variable selection, we ran 10-fold cross-validated Lasso ($\alpha = 1$) on the SPEC~A predictor set using \texttt{glmnet} with \texttt{set.seed(230)} (Ding Ch.\ 15). At $\lambda_{\text{1SE}} = 0.074$, the Lasso retained only four predictors: eviction rate, emergency shelter beds, average temperature, and annual precipitation. HPSA score was the first predictor zeroed out across the shrinkage path, followed by transitional housing beds, unemployment rate, and urbanicity. The eviction rate survived aggressive penalization, reinforcing its status as the most robustly supported predictor in the model. Figure~\ref{fig:lasso} below shows the CV error curve and coefficient paths.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\textwidth, height=1\textheight, keepaspectratio]{../figures/fig_lasso_path.png}
+    \caption{\footnotesize Left: 10-fold CV error vs.\ $\log(\lambda)$. Right: Lasso coefficient paths across values of $\log(\lambda)$. Vertical reference line at $\lambda_{\text{1SE}}$. HPSA score is zeroed out before all other predictors as the penalty increases.}
+    \label{fig:lasso}
+\end{figure}
+
+% ========================================================================================================================
+
+\subsection{Ridge and Lasso Regression}
+
+We ran 10-fold cross-validated Ridge ($\alpha = 0$) alongside the Lasso as a further robustness check (Ding Ch.\ 14). VIFs in SPEC~A are all below 10 (maximum 4.63), so Ridge is not needed for multicollinearity reasons. The value it adds here is a different kind of evidence: unlike Lasso, Ridge never forces coefficients to exactly zero, so a near-zero Ridge coefficient reflects genuine absence of signal rather than a thresholding artifact.
+
+Under Ridge at $\lambda_{\min}$, the HPSA coefficient is $-0.0002$, essentially indistinguishable from zero and in the opposite direction from the OLS estimate of $+0.0035$. Table~\ref{tab:shrinkage} shows coefficient estimates across all three methods for the key predictors. 
+
+Across all three methods, eviction rate is negative, large in magnitude, and the most stable predictor in the model. HPSA is near-zero under Ridge and exactly zero under Lasso, providing convergent evidence from three independent estimation approaches that there is no detectable mental health shortage signal in this sample.
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{footnotesize}
+\begin{tabular}{lccc}
+\toprule
+Predictor & OLS (M4) & Ridge & Lasso \\
+\midrule
+\rowcolor{lightyellow}
+\textbf{HPSA score}  & $+0.0035$ & $-0.0002$ & $0.0000$ \\
+Eviction rate & $-0.168^*$ & $-0.128^*$ & $-0.099^*$ \\
+Emergency shelter beds & $+0.0003^*$ & $+0.0003^*$ & $+0.00005$ \\
+Transitional housing beds & $-0.0001^*$ & $-0.0001^*$ & $-0.00003$ \\
+Unemployment & $-0.031^*$ & $-0.018$ & $0.0000$ \\
+Urbanicity & $-0.170^*$ & $-0.097^*$ & $-0.054^*$ \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\caption{\footnotesize OLS, Ridge ($\lambda_{\min}$), and Lasso ($\lambda_{\text{1SE}}$) coefficient estimates for key SPEC~A predictors. Ridge and Lasso estimated via 10-fold cross validation (\texttt{set.seed(230)}). A Lasso estimate of 0.000 indicates the predictor was dropped. $^*$ indicates $p < 0.05$ for OLS.}
+\label{tab:shrinkage}
+\end{table}
+
+% ========================================================================================================================
+\subsection{Stepwise AIC Selection}
+
+We ran forward and backward stepwise AIC selection on M5 as additional work (Ding \S13.4--13.5). Neither direction selected HPSA at any step. Forward stepwise, starting from a year-FE-only null model, added eviction rate first, followed by emergency shelter beds, transitional housing beds, temperature, precipitation, unemployment, and urbanicity in that order. Backward stepwise, starting from M5, dropped HPSA first. Both directions converged on the same six-predictor model (AIC $= 515.4$, Adj.\ $R^2 = 0.273$), which excludes HPSA and includes both climate variables.
+
+The stepwise-selected models outperform M4 on AIC because they include temperature and precipitation, which explain substantial cross-CoC variation in California's diverse climate. M4 remains our final model regardless, having been selected on theoretical grounds before examining any results. 
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{footnotesize}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Model} & \textbf{Adj.\ $R^2$} & \textbf{AIC} & \textbf{HPSA included?} \\
+\midrule
+M3 (economic controls) & 0.174 & 552.4 & No \\
+\rowcolor{yellow!30}
+M4 (final model)       & 0.172 & 554.3 & No \\
+M5 (+ climate)         & 0.270 & 518.5 & No \\
+\midrule
+Forward stepwise       & 0.273 & 515.4 & No \\
+Backward stepwise      & 0.273 & 515.4 & No \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\caption{\footnotesize Stepwise-selected models compared to the prespecified ladder. Neither direction selected HPSA. Forward and backward stepwise converged on the same six predictor model.}
+\label{tab:stepwise}
+\end{table}
+
+% ========================================================================================================================
+
+\subsection{OLS Assumption Checks and Diagnostics}
+ 
+The Breusch-Pagan test on M4 yields $BP = 33.0$, $df = 15$, $p = 0.005$, confirming heteroskedasticity across the sample. Given that CoC populations range from roughly 31,000 to over four million residents, this is unsurprising. All inference throughout this report uses HC1 heteroskedasticity-consistent standard errors (Ding Ch.\ 6).
+
+Figure~\ref{fig:diagnostics} below shows the four-panel diagnostic plot for M4. The residuals vs.\ fitted plot shows no strong systematic pattern, though a slight fan shape at the upper end is consistent with the BP result. The normal Q-Q plot shows mild tail deviation but is broadly acceptable for inference at $n=297$. The scale-location plot is roughly flat, and the residuals vs.\ leverage panel flags a small number of high-leverage observations examined in the next subsection. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../figures/fig_diagnostics.png}
+    \caption{\footnotesize Four-panel OLS diagnostic plot for M4. Clockwise from top left: residuals vs.\ fitted values, normal Q-Q, residuals vs.\ leverage, and scale-location.}
+    \label{fig:diagnostics}
+\end{figure}
+
+A joint $F$-test on the year fixed effects in M5 yields $F(7, 281) = 1.70$, $p = 0.109$, meaning year dummies are not jointly significant once climate controls are included. Temperature and precipitation absorb much of the statewide trend. We retain year fixed effects in M4 regardless, as they are theoretically motivated and 2015 through 2017 year dummies are individually significant, consistent with the declining homelessness rates visible in the EDA.
+
+% ========================================================================================================================
+
+\subsection{Leverage and Influential Observations}
+
+Figure~\ref{fig:leverage} plots leverage ($h_{ii}$) against Cook's distance ($D_i$) for M4, with thresholds at $h_{ii} > 2p/n$ and $D_i > 4/n$ (Ding Ch.\ 11). Five CoC-year observations are flagged: CA-509 (2011), CA-524 (2013), CA-600 (2010), CA-601 (2015), and CA-613 (2010). These are all small or rural CoCs with populations well below the sample median, which accounts for their high leverage relative to the majority of urban and suburban observations. Formally, excluding these five observations shifts the
+eviction rate coefficient from $-0.168$ to $-0.173$ and the HPSA coefficient
+from $+0.0035$ to $+0.0018$, confirming that neither finding is sensitive to
+their inclusion.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{../figures/fig_leverage.png}
+    \caption{\footnotesize Leverage scores ($h_{ii}$) vs.\ Cook's distances ($D_i$) for M4. Reference lines mark thresholds $h_{ii} = 2p/n$ and $D_i = 4/n$. Labeled points are the five flagged CoC-year observations.}
+    \label{fig:leverage}
+\end{figure}
+
+% ========================================================================================================================
+
+\subsection{Weighted Least Squares Sensitivity Check}
+\label{sec:wls}
+
+Since CoC populations range from roughly 31,000 to over four million residents, OLS weights every CoC-year observation equally regardless of size. We ran a WLS sensitivity check on M4 using population as weights, so that larger CoCs contribute more to the coefficient estimates (Ding \S19.3.2).
+
+\begin{table}[H]
+\centering
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{0.9}
+\begin{footnotesize}
+\begin{tabular}{lccc}
+\toprule
+Predictor & OLS (M4) & WLS & Stable? \\
+\midrule
+Eviction rate        & $-0.168^*$ & $-0.172^*$ & Yes \\
+ES beds              & $+0.0003^*$ & $+0.0002^*$ & Yes \\
+TH beds              & $-0.0001^*$ & $-0.00005^*$ & Yes \\
+\rowcolor{lightyellow}
+\textbf{HPSA score}  & $+0.0035$ & $-0.0365^*$ & \textbf{Sign flip} \\
+Unemployment         & $-0.031^*$ & $-0.011$ & Yes \\
+\rowcolor{lightyellow}
+\textbf{Urbanicity}  & $-0.170^*$ & $+0.138^*$ & \textbf{Sign flip} \\
+\bottomrule
+\end{tabular}
+\end{footnotesize}
+\caption{\footnotesize OLS vs.\ WLS coefficient estimates for M4 predictors. WLS uses CoC population as weights. $^*$ indicates $p < 0.05$. Highlighted rows change sign under population weighting.}
+\label{tab:wls}
+\end{table}
+
+The results split cleanly into two groups. The eviction rate is essentially unchanged under population weighting (OLS: $-0.168$, WLS: $-0.172$), confirming that this association holds regardless of whether small rural or large urban CoCs drive the estimates. ES (emergency shelter) beds and TH (transitional housing) beds retain their signs with reduced magnitude, which is expected since smaller rural CoCs tend to have proportionally more shelter capacity relative to their homeless population.
+
+HPSA and urbanicity both change sign under WLS. The HPSA coefficient moves from $+0.0035$ under OLS to $-0.037$ under WLS, and urbanicity moves from $-0.170$ to $+0.138$. Neither shift reflects a meaningful substantive finding. Rather, both indicate that these associations differ systematically between large urban and small rural CoCs in ways a single pooled coefficient cannot capture. For HPSA specifically, the sign flip adds further uncertainty to the null result: we cannot conclude the association is positive, negative, or zero, only that the data do not contain enough information to pin it down. The eviction rate, by contrast, is the only predictor that is stable in both sign and magnitude across OLS and WLS.
+
+\newpage 
+
+\subsection{Supplemental Figures \& Tables}
+\label{sec:supplement}
+
+\begin{figure}[H]
+    \centering
+    \caption{\footnotesize M4 coefficient estimates with 95\% HC1 robust confidence intervals. Policy-actionable predictors in blue, control variables in gray. Year fixed effect dummies omitted. Dashed vertical line at zero.}
+    \includegraphics[width=0.7\textwidth]{../figures/fig_coef_plot.png}
+    \label{fig:coefplot}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \caption{\footnotesize Distribution of the raw PIT homeless count (left) and the log-transformed homelessness rate $\log(\text{homeless}/\text{population})$ (right) across 299 California CoC-year observations. The raw count is heavily right-skewed. The log rate is approximately symmetric. Log transformation justified per Ding \S16.1.1.}
+    \label{fig:logtransform}
+    \includegraphics[width=0.8\textwidth]{../figures/fig1_outcome_distribution.png}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{\footnotesize Model selection evidence. The prespecified ladder (M1 through M5) is estimated on SPEC~A ($n = 297$) with HC1 robust standard errors and year fixed effects throughout. The Lasso row reports which predictors survived at $\lambda_{\text{1SE}} = 0.074$ under 10-fold cross-validated Lasso (\texttt{set.seed(230)}). M5b is estimated on SPEC~B ($n = 75$, urban CoCs only). AIC and Adj.\ $R^2$ are not reported for the Lasso row because Lasso is used here for variable selection only, not model comparison.}
+\label{tab:modelsel}
+\setlength{\tabcolsep}{3pt}
+\begin{footnotesize}
+\begin{tabular}{llccp{7cm}}
+\toprule
+\textbf{Model} & \textbf{Predictors added} & \textbf{Adj.\ $R^2$} & \textbf{AIC} & \textbf{Predictors selected / retained} \\
+\midrule
+M1 & Eviction rate + year FE            & 0.074 & 582.6 & Eviction rate \\
+M2 & M1 + shelter beds                  & 0.110 & 572.8 & Eviction rate, ES beds, TH beds \\
+M3 & M2 + unemployment + urbanicity     & 0.174 & 552.4 & All of M2 + unemployment, urbanicity \\
+\rowcolor{yellow!30}
+M4$^\dagger$ & M3 + HPSA score          & 0.172 & 554.3 & All of M3 + HPSA (not individually sig.) \\
+M5 & M4 + temperature + precipitation   & 0.270 & 518.5 & All of M4 + temperature, precipitation \\
+M5b & M4 + ACS housing vars (SPEC~B)    & 0.264 & 136.6 & All of M4 + rent, vacancy, burden, poverty \\
+\midrule
+Lasso ($\lambda_{\text{1SE}}$) & Cross-validated shrinkage & & & Eviction rate, ES beds, temperature, precipitation. HPSA zeroed out first. \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize $^\dagger$ Final model. Retains HPSA for the research question. Excludes non-actionable climate predictors.} \\
+\multicolumn{5}{l}{\footnotesize ES beds = emergency shelter beds. TH beds = transitional housing beds.}
+\end{tabular}
+\end{footnotesize}
+\end{table}
+
+\newpage
+\begin{thebibliography}{9}
+
+\bibitem[1]{byrne2019}
+Byrne, T., Treglia, D., Culhane, D.\ P., Kuhn, J., \& Kane, V. (2019). \textit{Market Predictors of Homelessness.} U.S.\ Department of Housing and Urban Development. \url{https://www.huduser.gov/portal/publications/Market-Predictors-of-Homelessness.html}
+
+\bibitem[2]{hpmd}
+U.S.\ Department of Housing and Urban Development. (2019). \textit{HUD Homelessness Prediction Model Dataset (HPMD).} \url{https://www.huduser.gov/portal/datasets/hpmd.html}
+
+\bibitem[3]{hrsa}
+Health Resources \& Services Administration. (2024). \textit{Health Professional Shortage Area (HPSA) Mental Health Designations.} \url{https://data.hrsa.gov/DataDownload/DD\_Files/BCD\_HPSA\_FCT\_DET\_MH.csv}
+
+\bibitem[4]{byrne2020}
+Byrne, T. (2020). 
+\textit{HUD CoC Geography Crosswalk.} 
+\url{https://github.com/tomhbyrne/HUD-CoC-Geography-Crosswalk}
+
+\end{thebibliography}
+
+\section*{Statement of Contribution}
+
+\textbf{Madison MacDonald:} I wrote \texttt{clean.R}, which loads the merged dataset, performs variable selection and cleaning, and outputs the analysis file used throughout the project. I wrote \texttt{analysis.R}, the primary regression pipeline covering the full prespecified model ladder, Breusch-Pagan testing, HC1 robust standard errors, the joint $F$ test on policy-actionable predictors, cross-validated Lasso, the WLS sensitivity check, leverage diagnostics, and all associated figures. I authored the Final Regression Model section and the model ladder, Lasso, and OLS diagnostics subsections of Additional Work.
+
+\textbf{Sonya Kiskachi:} I wrote \texttt{initial\_EDA.ipynb}, the Python notebook that investigates the CoC-to-county geographic relationships for California. I wrote four supplemental R scripts covering the model comparison figure, forward and backward stepwise AIC selection, cross-validated Ridge regression, and the WLS sensitivity check. I authored the Discussion, Conclusion, and the stepwise, Ridge, and WLS subsections of Additional Work.
+
+\textbf{Sharazad Ali:} I wrote the original \texttt{clean.py}, the Python pipeline that filters the raw HUD HPMD dataset to California, merges HRSA HPSA mental health shortage scores via a CoC-to-county crosswalk, and outputs the merged analysis file used by the rest of the team. I also wrote \texttt{eda.R}, which produces six exploratory figures covering the outcome distribution, trends over time, CoC-level variation, predictor correlations, bivariate relationships, and HPSA score distribution across California CoCs. I authored the Introduction, the Dataset and Domain Context section, and the Summary Statistics subsection of Additional Work.
+
+\end{document}
